@@ -1,0 +1,86 @@
+{
+  "name": "FrictionEvent",
+  "type": "object",
+  "properties": {
+    "flow": {
+      "type": "string",
+      "title": "Ablauf"
+    },
+    "step": {
+      "type": "string",
+      "title": "Schritt"
+    },
+    "role": {
+      "type": "string",
+      "title": "Rolle"
+    },
+    "duration_ms": {
+      "type": "number",
+      "title": "Dauer (ms)",
+      "default": 0
+    },
+    "clicks": {
+      "type": "number",
+      "title": "Klicks",
+      "default": 0
+    },
+    "outcome": {
+      "type": "string",
+      "title": "Ergebnis",
+      "enum": [
+        "done",
+        "abandoned",
+        "error"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "done"
+    },
+    "error_kind": {
+      "type": "string",
+      "title": "Fehlerart"
+    },
+    "route": {
+      "type": "string",
+      "title": "Seite"
+    }
+  },
+  "required": [
+    "flow",
+    "outcome"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

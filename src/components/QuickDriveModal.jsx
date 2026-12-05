@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { base44 } from '@/api/base44Client';
 import { todayISO } from '@/lib/format';
 import { toast } from 'sonner';
+import { useFrictionFlow } from '@/lib/frictionLog';
 import AddressInput from '@/components/fahrt/AddressInput';
 import PersonSelect from '@/components/zeiten/PersonSelect';
 
@@ -23,6 +24,7 @@ export default function QuickDriveModal({ open, onOpenChange, defaultProjektId, 
   const [firmen, setFirmen] = useState([]);
   const [pastFahrten, setPastFahrten] = useState([]);
   const [saving, setSaving] = useState(false);
+  const flow = useFrictionFlow('fahrt_erfassen', open);
 
   useEffect(() => {
     if (open) {
@@ -67,6 +69,7 @@ export default function QuickDriveModal({ open, onOpenChange, defaultProjektId, 
   }, [projekte, firmen]);
 
   const handleSave = async () => {
+    flow.current?.click();
     if (!startort.trim() || !zielort.trim() || !kilometer || !mitarbeiter_id) return;
     setSaving(true);
     try {
@@ -80,10 +83,12 @@ export default function QuickDriveModal({ open, onOpenChange, defaultProjektId, 
         status: 'abgeschlossen',
       });
       localStorage.setItem(LAST_PERSON_KEY, mitarbeiter_id);
+      flow.current?.finish('done');
       toast.success('Fahrt gespeichert');
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
+      flow.current?.error('save_failed');
       toast.error('Fehler beim Speichern');
     } finally { setSaving(false); }
   };
@@ -128,11 +133,11 @@ export default function QuickDriveModal({ open, onOpenChange, defaultProjektId, 
           </div>
           <div>
             <Label>Person *</Label>
-            <PersonSelect mitarbeiter={mitarbeiter} value={mitarbeiter_id} onValueChange={setMitarbeiterId} placeholder="Person wählen" className="min-h-[48px]" />
+            <PersonSelect mitarbeiter={mitarbeiter} value={mitarbeiter_id} onValueChange={(v) => { flow.current?.click(); setMitarbeiterId(v); }} placeholder="Person wählen" className="min-h-[48px]" />
           </div>
           <div>
             <Label>Projekt (optional)</Label>
-            <Select value={projekt_id || '_none'} onValueChange={v => setProjektId(v === '_none' ? '' : v)}>
+            <Select value={projekt_id || '_none'} onValueChange={v => { flow.current?.click(); setProjektId(v === '_none' ? '' : v); }}>
               <SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Kein Projekt" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="_none">Kein Projekt</SelectItem>

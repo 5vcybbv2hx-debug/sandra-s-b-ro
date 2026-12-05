@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "friction_cleanup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "cleanup_events": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "cleanupFrictionEvents",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Alte Eintr\u00e4ge l\u00f6schen",
+            "description": "\u00c4lter als 30 Tage"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Reibungs-Log aufr\u00e4umen",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 3 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "L\u00f6scht Reibungs-Eintr\u00e4ge, die \u00e4lter als 30 Tage sind."
+}

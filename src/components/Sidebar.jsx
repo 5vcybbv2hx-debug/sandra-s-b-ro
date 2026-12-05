@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, FolderKanban, Clock, CheckSquare, ChevronDown, CalendarDays, Phone, Car, Euro, Wallet, BarChart3, FileText, Users, UserCog, Printer, LayoutTemplate, HardDrive, Settings, Shield, FileSpreadsheet, Calendar, Bot, Lightbulb } from 'lucide-react';
+import { Home, FolderKanban, Clock, CheckSquare, ChevronDown, CalendarDays, Phone, Car, Euro, Wallet, BarChart3, FileText, Users, UserCog, Printer, LayoutTemplate, HardDrive, Settings, Shield, FileSpreadsheet, Calendar, Bot, Lightbulb, Activity } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
 import { useMyTaskCount } from '@/lib/useMyTaskCount';
@@ -39,6 +39,7 @@ export default function Sidebar() {
     { to: '/wochenuebersicht', label: 'Wochenübersicht', icon: Calendar },
     { to: '/nas-sync', label: 'NAS Sync', icon: HardDrive },
     { to: '/aenderungswuensche', label: 'Änderungswünsche', icon: Lightbulb, badge: openWunschCount },
+    ...(user?.role === 'admin' ? [{ to: '/reibung', label: 'Reibung', icon: Activity }] : []),
     { to: '/einstellungen', label: 'Einstellungen', icon: Settings },
   ];
 

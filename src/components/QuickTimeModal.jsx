@@ -8,6 +8,7 @@ import PersonSelect from '@/components/zeiten/PersonSelect';
 import { base44 } from '@/api/base44Client';
 import { todayISO } from '@/lib/format';
 import { toast } from 'sonner';
+import { useFrictionFlow } from '@/lib/frictionLog';
 
 const LAST_PERSON_KEY = 'zeiten_letzte_person';
 const lastPerson = () => (typeof localStorage !== 'undefined' && localStorage.getItem(LAST_PERSON_KEY)) || '';
@@ -20,6 +21,7 @@ export default function QuickTimeModal({ open, onOpenChange }) {
   const [beschreibung, setBeschreibung] = useState('');
   const [projekte, setProjekte] = useState([]);
   const [saving, setSaving] = useState(false);
+  const flow = useFrictionFlow('zeit_erfassen', open);
 
   useEffect(() => {
     if (open) {
@@ -33,15 +35,17 @@ export default function QuickTimeModal({ open, onOpenChange }) {
   }, [open]);
 
   const handleSave = async () => {
+    flow.current?.click();
     if (!mitarbeiter_id || !projekt_id || !stunden) return;
     setSaving(true);
     try {
       await base44.entities.Zeiteintrag.create({ mitarbeiter_id, projekt_id, datum: todayISO(), stunden: parseFloat(stunden), beschreibung: beschreibung || 'Manuell' });
       localStorage.setItem(LAST_PERSON_KEY, mitarbeiter_id);
+      flow.current?.finish('done');
       toast.success(`${stunden} h gebucht`);
       onOpenChange(false);
     }
-    catch (e) { toast.error('Fehler'); } finally { setSaving(false); }
+    catch (e) { flow.current?.error('save_failed'); toast.error('Fehler'); } finally { setSaving(false); }
   };
 
   return (
@@ -49,8 +53,8 @@ export default function QuickTimeModal({ open, onOpenChange }) {
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>⏱ Stunden buchen</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div><Label>Person *</Label><PersonSelect mitarbeiter={mitarbeiter} value={mitarbeiter_id} onValueChange={setMitarbeiterId} placeholder="Person wählen" className="min-h-[48px]" /></div>
-          <div><Label>Projekt *</Label><Select value={projekt_id} onValueChange={setProjektId}><SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Projekt wählen" /></SelectTrigger><SelectContent>{projekte.map((p) => <SelectItem key={p.id} value={p.id}>{p.projekt_name}</SelectItem>)}</SelectContent></Select></div>
+          <div><Label>Person *</Label><PersonSelect mitarbeiter={mitarbeiter} value={mitarbeiter_id} onValueChange={(v) => { flow.current?.click(); setMitarbeiterId(v); }} placeholder="Person wählen" className="min-h-[48px]" /></div>
+          <div><Label>Projekt *</Label><Select value={projekt_id} onValueChange={(v) => { flow.current?.click(); setProjektId(v); }}><SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Projekt wählen" /></SelectTrigger><SelectContent>{projekte.map((p) => <SelectItem key={p.id} value={p.id}>{p.projekt_name}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Stunden *</Label><Input type="number" step="0.25" value={stunden} onChange={(e) => setStunden(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSave()} placeholder="z.B. 2.5" className="min-h-[48px]" /></div>
           <div><Label>Beschreibung</Label><Input value={beschreibung} onChange={(e) => setBeschreibung(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSave()} placeholder="Was wurde gemacht?" className="min-h-[48px]" /></div>
         </div>

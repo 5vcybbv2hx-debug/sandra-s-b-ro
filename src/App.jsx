@@ -37,6 +37,7 @@ import NasSync from '@/pages/NasSync';
 import RechnungsMatching from '@/pages/RechnungsMatching';
 import Personalfragebogen from '@/pages/Personalfragebogen';
 import Aenderungswuensche from '@/pages/Aenderungswuensche';
+import Reibung from '@/pages/Reibung';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 const AuthenticatedApp = () => {
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
           <Route path="/nas-sync" element={<NasSync />} />
           <Route path="/personalfragebogen" element={<Personalfragebogen />} />
           <Route path="/aenderungswuensche" element={<Aenderungswuensche />} />
+          <Route path="/reibung" element={<Reibung />} />
           <Route path="/rechnungs-matching" element={<RechnungsMatching />} />
         </Route>
         <Route path="*" element={<PageNotFound />} />

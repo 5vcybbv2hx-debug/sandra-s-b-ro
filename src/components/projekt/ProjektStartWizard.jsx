@@ -10,6 +10,7 @@ import { getDefaultStundensatz } from '@/lib/settings';
 import { todayISO } from '@/lib/format';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useFrictionFlow } from '@/lib/frictionLog';
 
 const PROJEKTARTEN = ['Wohnbau', 'Gewerbebau', 'Öffentliches Bauvorhaben', 'Umbau/Sanierung', 'Sonstiges'];
 const BRANCHEN = ['Architekturbüro', 'Bauträger', 'Bauunternehmen', 'Privatperson', 'Behörde', 'Sonstiges'];
@@ -18,6 +19,7 @@ const CHECKS = ['Kunde passt zu mir? (Referenzqualität, Bezahlungsmoral, Umgang
 
 export default function ProjektStartWizard({ onClose, onCreated }) {
   const [step, setStep] = useState(0);
+  const flow = useFrictionFlow('projekt_anlegen');
   const [firmen, setFirmen] = useState([]);
   const [ansprechpartner, setAnsprechpartner] = useState([]);
   const [erfahrungswerte, setErfahrungswerte] = useState([]);
@@ -70,6 +72,7 @@ export default function ProjektStartWizard({ onClose, onCreated }) {
   };
 
   const handleCreate = async () => {
+    flow.current?.click();
     setSaving(true);
     try {
       let fId = firmaId;
@@ -93,8 +96,9 @@ export default function ProjektStartWizard({ onClose, onCreated }) {
         console.log('NAS Ordner-Erstellung fehlgeschlagen (nicht kritisch):', nasErr);
       }
       
+      flow.current?.finish('done');
       toast.success('Projekt erstellt — NAS-Ordner vorbereitet'); onCreated(); onClose();
-    } catch (e) { toast.error('Fehler beim Speichern'); console.error(e); } finally { setSaving(false); }
+    } catch (e) { flow.current?.error('save_failed'); toast.error('Fehler beim Speichern'); console.error(e); } finally { setSaving(false); }
   };
 
   const canNext = step === 0 ? (firmaMode === 'existing' ? !!firmaId : !!newFirma.name.trim()) : step === 1 ? !!projekt.projekt_name.trim() : true;
@@ -149,8 +153,8 @@ export default function ProjektStartWizard({ onClose, onCreated }) {
         )}
 
         <DialogFooter>
-          {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)} className="min-h-[48px]">Zurück</Button>}
-          {step < 3 && <Button onClick={() => setStep(step + 1)} disabled={!canNext} className="bg-brand hover:bg-brand-dark text-white min-h-[48px] flex-1">Weiter</Button>}
+          {step > 0 && <Button variant="outline" onClick={() => { flow.current?.click(); setStep(step - 1); }} className="min-h-[48px]">Zurück</Button>}
+          {step < 3 && <Button onClick={() => { flow.current?.click(); setStep(step + 1); }} disabled={!canNext} className="bg-brand hover:bg-brand-dark text-white min-h-[48px] flex-1">Weiter</Button>}
           {step === 3 && <Button onClick={handleCreate} disabled={saving} className="bg-brand hover:bg-brand-dark text-white min-h-[48px] flex-1">{saving ? 'Speichert...' : 'Projekt erstellen'}</Button>}
           {step === 2 && unresolved.length > 0 && <Button onClick={() => setStep(3)} className="bg-amber-500 hover:bg-amber-600 text-white min-h-[48px] flex-1">Trotzdem starten</Button>}
         </DialogFooter>

@@ -8,6 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { loadAssignableMitarbeiter } from '@/lib/aufgabeHelpers';
 import { toast } from 'sonner';
+import { useFrictionFlow } from '@/lib/frictionLog';
 
 export default function QuickTaskModal({ open, onOpenChange }) {
   const [titel, setTitel] = useState('');
@@ -15,6 +16,7 @@ export default function QuickTaskModal({ open, onOpenChange }) {
   const [projekt_id, setProjektId] = useState('');
   const [projekte, setProjekte] = useState([]);
   const [saving, setSaving] = useState(false);
+  const flow = useFrictionFlow('aufgabe_anlegen', open);
   const [faelligAm, setFaelligAm] = useState('');
   const [allEvents, setAllEvents] = useState([]);
   const [eventCount, setEventCount] = useState(0);
@@ -36,11 +38,12 @@ export default function QuickTaskModal({ open, onOpenChange }) {
   }, [faelligAm, allEvents]);
 
   const handleSave = async () => {
+    flow.current?.click();
     if (!titel.trim()) return;
     setSaving(true);
     const zugewiesenName = mitarbeiter.find(m => m.linked_email === zugewiesenAn)?.name || '';
-    try { await base44.entities.Aufgabe.create({ titel, prioritaet, projekt_id: projekt_id || undefined, faellig_am: faelligAm || undefined, erledigt: false, zugewiesen_an_email: zugewiesenAn || undefined, zugewiesen_an_name: zugewiesenName || undefined, zugewiesen_von_name: user?.full_name || user?.email || '' }); toast.success('Aufgabe angelegt'); onOpenChange(false); }
-    catch (e) { toast.error('Fehler'); } finally { setSaving(false); }
+    try { await base44.entities.Aufgabe.create({ titel, prioritaet, projekt_id: projekt_id || undefined, faellig_am: faelligAm || undefined, erledigt: false, zugewiesen_an_email: zugewiesenAn || undefined, zugewiesen_an_name: zugewiesenName || undefined, zugewiesen_von_name: user?.full_name || user?.email || '' }); flow.current?.finish('done'); toast.success('Aufgabe angelegt'); onOpenChange(false); }
+    catch (e) { flow.current?.error('save_failed'); toast.error('Fehler'); } finally { setSaving(false); }
   };
 
   return (
@@ -50,8 +53,8 @@ export default function QuickTaskModal({ open, onOpenChange }) {
         <div className="space-y-3">
           <div><Label>Titel</Label><Input value={titel} onChange={(e) => setTitel(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSave()} className="min-h-[48px]" autoFocus /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Priorität</Label><Select value={prioritaet} onValueChange={setPrioritaet}><SelectTrigger className="min-h-[48px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="A">A — Heute</SelectItem><SelectItem value="B">B — Woche</SelectItem><SelectItem value="C">C — Wenn Zeit</SelectItem></SelectContent></Select></div>
-            <div><Label>Projekt</Label><Select value={projekt_id || '_none'} onValueChange={(v) => setProjektId(v === '_none' ? '' : v)}><SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Kein Projekt" /></SelectTrigger><SelectContent><SelectItem value="_none">Kein Projekt</SelectItem>{projekte.map((p) => <SelectItem key={p.id} value={p.id}>{p.projekt_name}</SelectItem>)}</SelectContent></Select></div>
+            <div><Label>Priorität</Label><Select value={prioritaet} onValueChange={(v) => { flow.current?.click(); setPrioritaet(v); }}><SelectTrigger className="min-h-[48px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="A">A — Heute</SelectItem><SelectItem value="B">B — Woche</SelectItem><SelectItem value="C">C — Wenn Zeit</SelectItem></SelectContent></Select></div>
+            <div><Label>Projekt</Label><Select value={projekt_id || '_none'} onValueChange={(v) => { flow.current?.click(); setProjektId(v === '_none' ? '' : v); }}><SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Kein Projekt" /></SelectTrigger><SelectContent><SelectItem value="_none">Kein Projekt</SelectItem>{projekte.map((p) => <SelectItem key={p.id} value={p.id}>{p.projekt_name}</SelectItem>)}</SelectContent></Select></div>
           </div>
           <div><Label>Fällig am (optional)</Label><Input type="date" value={faelligAm} onChange={(e) => setFaelligAm(e.target.value)} className="min-h-[48px]" /></div>
           {mitarbeiter.length > 0 && <div><Label>Zugewiesen an</Label><Select value={zugewiesenAn || '_none'} onValueChange={(v) => setZugewiesenAn(v === '_none' ? '' : v)}><SelectTrigger className="min-h-[48px]"><SelectValue placeholder="Niemand" /></SelectTrigger><SelectContent><SelectItem value="_none">Niemand</SelectItem>{mitarbeiter.map((m) => <SelectItem key={m.id} value={m.linked_email}>{m.name}</SelectItem>)}</SelectContent></Select></div>}

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { base44 } from '@/api/base44Client';
 import { todayISO } from '@/lib/format';
 import { toast } from 'sonner';
+import { useFrictionFlow } from '@/lib/frictionLog';
 import { Search, Phone, Building2, X } from 'lucide-react';
 
 export default function PhoneModal({ open, onOpenChange, presetAnsprechpartnerId }) {
@@ -21,6 +22,7 @@ export default function PhoneModal({ open, onOpenChange, presetAnsprechpartnerId
   const [form, setForm] = useState({ projekt_id: '', besprochen: '', naechster_schritt: '', termin: '', als_aufgabe: false, typ: 'Eingehend' });
   const [manualPhone, setManualPhone] = useState('');
   const [saving, setSaving] = useState(false);
+  const flow = useFrictionFlow('telefonat_dokumentieren', open);
 
   useEffect(() => {
     if (open) {
@@ -37,9 +39,10 @@ export default function PhoneModal({ open, onOpenChange, presetAnsprechpartnerId
   const filteredPersons = search.trim() ? ansprechpartner.filter((p) => `${p.vorname} ${p.nachname}`.toLowerCase().includes(search.trim().toLowerCase())) : ansprechpartner.slice(0, 8);
   const personProjekte = selectedPerson ? allProjekte.filter((p) => p.firma_id === selectedPerson.firma_id || p.haupt_ansprechpartner_id === selectedPerson.id) : allProjekte.filter((p) => p.status === 'Aktiv');
 
-  const selectPerson = (p) => { setSelectedPerson(p); setSearch(`${p.vorname} ${p.nachname}`); setShowResults(false); setForm({ ...form, projekt_id: '' }); };
+  const selectPerson = (p) => { flow.current?.click(); setSelectedPerson(p); setSearch(`${p.vorname} ${p.nachname}`); setShowResults(false); setForm({ ...form, projekt_id: '' }); };
 
   const handleSave = async () => {
+    flow.current?.click();
     if (!selectedPerson && !search.trim()) return;
     setSaving(true);
     try {
@@ -47,8 +50,9 @@ export default function PhoneModal({ open, onOpenChange, presetAnsprechpartnerId
       await base44.entities.Telefonnotiz.create({ ansprechpartner_id: selectedPerson?.id || undefined, kontakt_name: personName, telefonnummer: selectedPerson?.telefon || manualPhone || '', projekt_id: form.projekt_id || undefined, besprochen: form.besprochen, naechster_schritt: form.naechster_schritt, termin: form.termin || undefined, datum: new Date().toISOString(), typ: form.typ, als_aufgabe_angelegt: form.als_aufgabe });
       if (selectedPerson) await base44.entities.Ansprechpartner.update(selectedPerson.id, { letzter_kontakt: todayISO() });
       if (form.als_aufgabe && form.naechster_schritt.trim()) await base44.entities.Aufgabe.create({ titel: form.naechster_schritt, projekt_id: form.projekt_id || undefined, prioritaet: 'A', erledigt: false });
+      flow.current?.finish('done');
       toast.success('Telefonat notiert'); onOpenChange(false);
-    } catch (e) { toast.error('Fehler'); } finally { setSaving(false); }
+    } catch (e) { flow.current?.error('save_failed'); toast.error('Fehler'); } finally { setSaving(false); }
   };
 
   return (
